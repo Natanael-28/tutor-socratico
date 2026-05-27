@@ -1,7 +1,7 @@
 # Backend — Tutor Socrático
 
-Módulo backend (FastAPI + Python). En este sub-hito solo contiene el script
-de prueba de la API de Gemini; el servidor FastAPI se implementa en sub-hitos posteriores.
+Módulo backend (FastAPI + Python) del Tutor Socrático.
+Incluye el endpoint `/chat` que consume Gemini con un prompt socrático.
 
 ## Requisitos previos
 
@@ -75,12 +75,57 @@ y las preguntas guiadas para que el alumno descubra el conocimiento por sí mism
 ============================================================
 ```
 
+## Arrancar el servidor FastAPI
+
+Con el venv activo, desde `backend/`:
+
+```powershell
+uvicorn app.main:app --reload --port 8000
+```
+
+El servidor queda en http://localhost:8000  
+Documentación interactiva (Swagger): http://localhost:8000/docs
+
+## Probar los endpoints
+
+### PowerShell — health check
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/health
+```
+
+### PowerShell — endpoint /chat
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/chat `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body '{"mensaje": "¿Cómo implemento recursión en Haskell?"}'
+```
+
+### curl (Git Bash / WSL)
+
+```bash
+curl http://localhost:8000/health
+
+curl -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"mensaje": "¿Cómo implemento recursión en Haskell?"}'
+```
+
 ## Estructura
 
 ```
 backend/
+├── app/
+│   ├── __init__.py        # paquete Python
+│   ├── config.py          # carga y valida GEMINI_API_KEY
+│   ├── prompts.py         # SYSTEM_PROMPT_SOCRATICO
+│   ├── gemini_client.py   # generar_respuesta_socratica()
+│   └── main.py            # FastAPI: CORS, /health, /chat
 ├── scripts/
-│   └── test_gemini.py     # Prueba de conexión con Gemini API
+│   └── test_gemini.py     # Prueba directa de la API
 ├── .env                   # Tu API key (NO commitear — en .gitignore)
 ├── .env.example           # Plantilla sin datos sensibles (sí commitear)
 ├── requirements.txt       # Dependencias Python
