@@ -141,26 +141,29 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
   ]);
   const [input, setInput] = useState('');
   const [nivelActual, setNivelActual] = useState(0);
+  const [pensar, setPensar] = useState(false);
   const chatRef = useRef(null);
 
   useEffect(() => {
     if (chatRef.current) {
       chatRef.current.scrollTop = chatRef.current.scrollHeight;
     }
-  }, [mensajes]);
+  }, [mensajes, pensar]);
 
   const enviarMensaje = () => {
     if (!input.trim()) return;
-
-    const nuevoMensaje = { rol: 'estudiante', texto: input };
-    const respuestaTutor = generarRespuestaSimulada(input, nivelActual);
-
-    setMensajes([...mensajes, nuevoMensaje, respuestaTutor]);
+    const textoActual = input;
+    setMensajes(prev => [...prev, { rol: 'estudiante', texto: textoActual }]);
     setInput('');
-
-    if (respuestaTutor.nivel && respuestaTutor.nivel > nivelActual) {
-      setNivelActual(respuestaTutor.nivel);
-    }
+    setPensar(true);
+    setTimeout(() => {
+      const respuestaTutor = generarRespuestaSimulada(textoActual, nivelActual);
+      setMensajes(prev => [...prev, respuestaTutor]);
+      setPensar(false);
+      if (respuestaTutor.nivel && respuestaTutor.nivel > nivelActual) {
+        setNivelActual(respuestaTutor.nivel);
+      }
+    }, 650);
   };
 
   return (
@@ -169,16 +172,22 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
 
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm">
+        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-md">
           <div>
-            <h1 className="font-serif text-xl font-bold text-navy-900">Sesión de tutoría</h1>
-            <p className="text-xs text-slate-500 mt-0.5">Solo consulta materiales del curso · Modo socrático activo</p>
+            <h1 className="font-serif text-xl font-bold text-navy-900 tracking-tight">Sesión de tutoría</h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Solo consulta materiales del curso ·{' '}
+              <span>
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-mint-400 animate-pulse mr-1 align-middle" />
+                Modo socrático activo
+              </span>
+            </p>
           </div>
           <IndicadorNivel nivel={nivelActual} />
         </header>
 
         {/* Selector paradigma */}
-        <div className="bg-white border-b border-slate-200 px-6 py-3">
+        <div className="bg-slate-50 border-b border-slate-200 px-6 py-3">
           <div className="flex items-center gap-2 overflow-x-auto">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap mr-2">
               Paradigma:
@@ -187,10 +196,10 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
               <button
                 key={p.id}
                 onClick={() => setParadigmaActivo(p)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border-2 transition whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all duration-150 whitespace-nowrap ${
                   paradigmaActivo.id === p.id
-                    ? p.color + ' shadow-sm'
-                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                    ? p.color + ' shadow-sm ring-2 ring-offset-1 ring-current/30'
+                    : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:shadow-sm'
                 }`}
               >
                 <span className="font-mono mr-1.5">{p.codigo}</span>
@@ -201,10 +210,15 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
         </div>
 
         {/* Chat */}
-        <div ref={chatRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
-          {mensajes.map((m, i) => (
-            <Mensaje key={i} mensaje={m} />
-          ))}
+        <div className="flex-1 relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-slate-100 to-transparent z-10 pointer-events-none" />
+          <div ref={chatRef} className="h-full overflow-y-auto px-6 py-6 space-y-5">
+            {mensajes.map((m, i) => (
+              <Mensaje key={i} mensaje={m} />
+            ))}
+            {pensar && <TypingIndicator />}
+          </div>
+          <div className="absolute bottom-0 inset-x-0 h-6 bg-gradient-to-t from-slate-100 to-transparent z-10 pointer-events-none" />
         </div>
 
         {/* Input */}
@@ -227,17 +241,19 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
               }}
               placeholder="Escribe tu pregunta o pega tu código..."
               rows={2}
-              className="flex-1 px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-mint-400 focus:border-transparent outline-none resize-none text-sm"
+              className="flex-1 px-4 py-3 border border-slate-200 rounded-lg hover:border-slate-400 focus:ring-2 focus:ring-mint-400/30 focus:border-mint-400 outline-none resize-none text-sm transition-colors duration-150"
             />
             <button
               onClick={enviarMensaje}
-              className="bg-navy-900 hover:bg-navy-800 text-white px-6 py-3 rounded-lg font-semibold transition shadow-md"
+              className="bg-navy-900 hover:bg-navy-800 active:scale-[0.97] text-white px-6 py-3 rounded-lg font-semibold transition-all duration-150 shadow-md focus:ring-2 focus:ring-navy-900/30 focus:ring-offset-2 outline-none"
             >
               Enviar
             </button>
           </div>
           <p className="text-xs text-slate-400 text-center mt-2">
-            El tutor solo consulta los materiales subidos por tu docente. No usará otras fuentes.
+            El tutor solo consulta los materiales subidos por tu docente. No usará otras fuentes. ·{' '}
+            <kbd className="text-[10px] bg-slate-100 border border-slate-300 rounded px-1">Enter</kbd> envía ·{' '}
+            <kbd className="text-[10px] bg-slate-100 border border-slate-300 rounded px-1">Shift+Enter</kbd> nueva línea
           </p>
         </div>
       </div>
@@ -302,8 +318,11 @@ function Mensaje({ mensaje }) {
   if (mensaje.rol === 'estudiante') {
     return (
       <div className="flex justify-end max-w-4xl mx-auto w-full">
-        <div className="bg-navy-900 text-white px-4 py-3 rounded-2xl rounded-tr-sm max-w-[75%] shadow-sm">
-          <p className="text-sm leading-relaxed">{mensaje.texto}</p>
+        <div className="max-w-[75%]">
+          <p className="text-xs text-slate-400 text-right mb-1 mr-1">Tú</p>
+          <div className="bg-navy-900 text-white px-4 py-3.5 rounded-2xl rounded-tr-sm shadow-sm">
+            <p className="text-sm leading-relaxed">{mensaje.texto}</p>
+          </div>
         </div>
       </div>
     );
@@ -313,11 +332,16 @@ function Mensaje({ mensaje }) {
   if (mensaje.tipo === 'negacion') {
     return (
       <div className="flex justify-start max-w-4xl mx-auto w-full">
-        <div className="bg-amber-50 border-l-4 border-amber-500 px-4 py-3 rounded-2xl rounded-tl-sm max-w-[85%] shadow-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">🛡️ Negación pedagógica</span>
+        <div className="max-w-[85%]">
+          <p className="text-xs text-amber-600 mb-1 ml-1 font-semibold uppercase tracking-wider">Tutor Socrático</p>
+          <div className="bg-amber-100 border border-amber-300 border-l-[6px] border-l-amber-500 px-4 py-4 rounded-2xl rounded-tl-sm shadow-md">
+            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-amber-200">
+              <span className="bg-amber-200 text-amber-800 px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                🛡️ Negación pedagógica
+              </span>
+            </div>
+            <p className="text-sm leading-relaxed text-amber-900 font-medium">{mensaje.texto}</p>
           </div>
-          <p className="text-sm leading-relaxed text-amber-900">{mensaje.texto}</p>
         </div>
       </div>
     );
@@ -327,22 +351,23 @@ function Mensaje({ mensaje }) {
   return (
     <div className="flex justify-start max-w-4xl mx-auto w-full">
       <div className="max-w-[85%]">
-        <div className="bg-white border border-slate-200 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm">
+        <p className="text-xs text-slate-500 mb-1 ml-1 font-medium">Tutor Socrático</p>
+        <div className="bg-white border border-slate-200 px-4 py-4 rounded-2xl rounded-tl-sm shadow-sm">
           {mensaje.nivel && (
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-bold text-mint-500 uppercase tracking-wider">
-                Nivel {mensaje.nivel} · {['Pregunta clarificadora', 'Pista conceptual', 'Pista dirigida', 'Verificación'][mensaje.nivel - 1]}
+            <div className="mb-3 pb-2 border-b border-slate-100 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-mint-500 bg-mint-400/10 px-2.5 py-1 rounded-full border border-mint-400/20">
+                N{mensaje.nivel} · {['Pregunta clarificadora', 'Pista conceptual', 'Pista dirigida', 'Verificación'][mensaje.nivel - 1]}
               </span>
             </div>
           )}
-          <p className="text-sm leading-relaxed text-slate-800">{mensaje.texto}</p>
+          <p className="text-sm leading-relaxed text-slate-700">{mensaje.texto}</p>
         </div>
 
         {mensaje.fuentes && mensaje.fuentes.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="text-xs text-slate-500 mr-1">Fuentes:</span>
+          <div className="mt-2 flex flex-wrap gap-1.5 ml-1">
+            <span className="text-xs text-slate-400 mr-1 self-center">Fuentes:</span>
             {mensaje.fuentes.map((f, i) => (
-              <span key={i} className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+              <span key={i} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200 hover:bg-slate-200 transition-colors">
                 📄 {f.doc} {f.pag && `· p.${f.pag}`}
               </span>
             ))}
@@ -353,21 +378,40 @@ function Mensaje({ mensaje }) {
   );
 }
 
+function TypingIndicator() {
+  return (
+    <div className="flex justify-start max-w-4xl mx-auto w-full">
+      <div>
+        <p className="text-xs text-slate-400 mb-1 ml-1 font-medium">Tutor Socrático</p>
+        <div className="bg-white border border-slate-200 px-4 py-3.5 rounded-2xl rounded-tl-sm shadow-sm inline-flex items-center gap-1.5">
+          <div className="w-2 h-2 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.3s]" />
+          <div className="w-2 h-2 rounded-full bg-slate-400 animate-bounce [animation-delay:-0.15s]" />
+          <div className="w-2 h-2 rounded-full bg-slate-400 animate-bounce" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function IndicadorNivel({ nivel }) {
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nivel</span>
-      <div className="flex gap-1">
+      <div className="flex items-center">
         {[1, 2, 3, 4].map((n) => (
-          <div
-            key={n}
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 transition ${
-              n <= nivel
-                ? 'bg-mint-400 text-navy-900 border-mint-500'
-                : 'bg-white text-slate-300 border-slate-200'
-            }`}
-          >
-            N{n}
+          <div key={n} className="flex items-center">
+            <div
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all duration-300 ${
+                n <= nivel
+                  ? `bg-mint-400 text-navy-900 border-mint-500${n === nivel ? ' ring-2 ring-mint-400/40 ring-offset-1 scale-110' : ''}`
+                  : 'bg-white text-slate-300 border-slate-200'
+              }`}
+            >
+              N{n}
+            </div>
+            {n < 4 && (
+              <div className={`w-4 h-0.5 transition-colors duration-300 ${n < nivel ? 'bg-mint-400' : 'bg-slate-200'}`} />
+            )}
           </div>
         ))}
       </div>
