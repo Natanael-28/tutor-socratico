@@ -20,6 +20,13 @@ function LoginView({ onLogin }) {
   const [rol, setRol] = useState('estudiante');
   const [email, setEmail] = useState('');
 
+  const iconosRol = { estudiante: '🎓', docente: '📚', admin: '⚙️' };
+  const descripcionRol = {
+    estudiante: 'Accede al tutor socrático',
+    docente: 'Gestiona materiales del curso',
+    admin: 'Administra usuarios y sistema',
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
@@ -29,18 +36,27 @@ function LoginView({ onLogin }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-navy-900 via-navy-800 to-navy-900 p-4">
       <div className="w-full max-w-md">
+        {/* Cabecera */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-mint-400 rounded-2xl mb-4 shadow-lg">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-mint-400 rounded-2xl mb-5 shadow-xl ring-2 ring-white/20">
             <span className="text-2xl font-bold text-navy-900">TS</span>
           </div>
-          <h1 className="font-serif text-3xl font-bold text-white mb-2">Tutor Socrático</h1>
-          <p className="text-slate-300 text-sm">Paradigmas de Programación · Universidad de Pamplona</p>
+          <h1 className="font-serif text-3xl font-bold text-white tracking-tight mb-2">Tutor Socrático</h1>
+          <div className="flex flex-col items-center gap-1.5">
+            <span className="text-slate-300 text-sm">Paradigmas de Programación</span>
+            <span className="bg-white/10 text-white/70 text-xs font-medium px-3 py-1 rounded-full">
+              Universidad de Pamplona
+            </span>
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
-          <h2 className="font-serif text-xl font-bold text-navy-900 mb-6">Iniciar sesión</h2>
+        {/* Card */}
+        <div className="bg-white rounded-2xl shadow-2xl border-t-4 border-mint-400 p-9">
+          <div className="pb-5 mb-1 border-b border-slate-100">
+            <h2 className="font-serif text-xl font-bold text-navy-900">Iniciar sesión</h2>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6 mt-6">
             <div>
               <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
                 Correo institucional
@@ -50,7 +66,7 @@ function LoginView({ onLogin }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="usuario@unipamplona.edu.co"
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-mint-400 focus:border-transparent outline-none transition"
+                className="w-full px-4 py-3 border border-slate-200 rounded-lg hover:border-slate-400 focus:ring-2 focus:ring-mint-400/30 focus:border-mint-400 outline-none transition-colors duration-150 placeholder:text-slate-300"
                 required
               />
             </div>
@@ -62,7 +78,7 @@ function LoginView({ onLogin }) {
               <input
                 type="password"
                 placeholder="••••••••"
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-mint-400 focus:border-transparent outline-none transition"
+                className="w-full px-4 py-3 border border-slate-200 rounded-lg hover:border-slate-400 focus:ring-2 focus:ring-mint-400/30 focus:border-mint-400 outline-none transition-colors duration-150 placeholder:text-slate-300"
                 defaultValue="demo1234"
               />
             </div>
@@ -71,35 +87,39 @@ function LoginView({ onLogin }) {
               <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3">
                 Acceder como
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="bg-slate-100 rounded-xl p-1.5 flex gap-1">
                 {['estudiante', 'docente', 'admin'].map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setRol(r)}
-                    className={`py-2 px-3 rounded-lg text-sm font-medium capitalize transition ${
+                    className={`flex-1 flex flex-col items-center gap-1 py-2.5 rounded-lg text-xs font-semibold capitalize transition-all duration-150 ${
                       rol === r
-                        ? 'bg-navy-900 text-white shadow-md'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-white text-navy-900 shadow-sm ring-1 ring-slate-200/80'
+                        : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
+                    <span className="text-base leading-none">{iconosRol[r]}</span>
                     {r}
                   </button>
                 ))}
               </div>
+              <p className="text-xs text-slate-400 mt-2 text-center">{descripcionRol[rol]}</p>
             </div>
 
             <button
               type="submit"
-              className="w-full bg-mint-400 hover:bg-mint-500 text-navy-900 font-semibold py-3 rounded-lg transition shadow-lg hover:shadow-xl"
+              className="group w-full bg-mint-400 hover:bg-mint-500 active:scale-[0.97] active:shadow-md text-navy-900 font-semibold py-3 rounded-lg transition-all duration-150 shadow-md hover:shadow-lg focus:ring-2 focus:ring-mint-400 focus:ring-offset-2 outline-none"
             >
-              Entrar →
+              <span>Entrar </span>
+              <span className="inline-block transition-transform duration-150 group-hover:translate-x-0.5">→</span>
             </button>
           </form>
 
-          <p className="text-xs text-slate-400 text-center mt-6 italic">
-            Demo · usa cualquier correo y elige un rol para explorar
-          </p>
+          <div className="mt-6 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex items-center gap-2">
+            <span className="text-slate-400 text-sm flex-shrink-0">ℹ</span>
+            <p className="text-xs text-slate-500">Demo · usa cualquier correo y elige un rol para explorar</p>
+          </div>
         </div>
       </div>
     </div>
