@@ -13,17 +13,35 @@ El tutor NUNCA entrega soluciones directas. Guía con preguntas y pistas
 progresivas (niveles N1–N4). Si el estudiante insiste en la respuesta,
 se activa el "Motor de Negación Pedagógica" con un escudo ambar.
 
-## Comandos del proyecto
+## Estructura del repositorio
 
 ```
-npm run dev        # servidor de desarrollo (localhost:5174)
+tutor-socratico/
+├── frontend/          # React + Vite + Tailwind CSS
+│   ├── src/
+│   ├── public/
+│   ├── index.html
+│   └── package.json
+├── backend/           # FastAPI + Python (por implementar)
+├── CLAUDE.md
+├── .gitignore
+└── README.md
+```
+
+## Comandos del proyecto
+
+Los comandos de frontend se ejecutan desde la carpeta `frontend/`:
+
+```
+cd frontend
+npm run dev        # servidor de desarrollo (localhost:5173)
 npm run build      # build de producción
 npm run lint       # ESLint sobre src/**/*.{js,jsx}
 ```
 
 ## Arquitectura
 
-Todo el frontend vive en un único archivo `src/App.jsx` (~710 líneas). No hay backend — todos los datos son simulados.
+Todo el frontend vive en un único archivo `frontend/src/App.jsx` (~770 líneas). No hay backend aún — todos los datos son simulados.
 
 **Flujo de estado raíz:** `App` gestiona `sesion` (`{ rol, email } | null`). Según el rol enruta a una de tres vistas; sin sesión muestra `LoginView`.
 
