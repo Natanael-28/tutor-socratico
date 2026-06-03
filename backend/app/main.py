@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.gemini_client import RespuestaTutor, generar_respuesta_socratica
+from app.gemini_client import MensajeHistorial, RespuestaTutor, generar_respuesta_socratica
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
 logger = logging.getLogger(__name__)
@@ -21,6 +21,7 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     mensaje: str
+    historial: list[MensajeHistorial] = []
 
 
 @app.get("/health")
@@ -30,8 +31,9 @@ def health():
 
 @app.post("/chat", response_model=RespuestaTutor)
 def chat(req: ChatRequest):
-    logger.info("POST /chat ← %d chars", len(req.mensaje))
-    resultado = generar_respuesta_socratica(req.mensaje)
+    logger.info("POST /chat ← %d chars, historial=%d msgs", len(req.mensaje), len(req.historial))
+    historial_recortado = req.historial[-4:]
+    resultado = generar_respuesta_socratica(req.mensaje, historial_recortado)
     logger.info(
         "POST /chat → nivel=%s, negacion=%s, paradigma=%s",
         resultado.nivel,

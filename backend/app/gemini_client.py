@@ -16,6 +16,11 @@ _client = genai.Client(api_key=GEMINI_API_KEY)
 MODELO = "gemini-2.5-flash"
 
 
+class MensajeHistorial(BaseModel):
+    rol: Literal["estudiante", "tutor"]
+    texto: str
+
+
 class RespuestaTutor(BaseModel):
     nivel: Literal["N1", "N2", "N3", "N4"]
     motor_negacion_activado: bool
@@ -33,11 +38,22 @@ _FALLBACK = RespuestaTutor(
 )
 
 
-def generar_respuesta_socratica(mensaje_estudiante: str) -> RespuestaTutor:
+def generar_respuesta_socratica(
+    mensaje_estudiante: str,
+    historial: list[MensajeHistorial] = [],
+) -> RespuestaTutor:
     try:
+        contents = []
+        for msg in historial:
+            if msg.rol == "estudiante":
+                contents.append(types.UserContent(msg.texto))
+            else:
+                contents.append(types.ModelContent(msg.texto))
+        contents.append(types.UserContent(mensaje_estudiante))
+
         response = _client.models.generate_content(
             model=MODELO,
-            contents=mensaje_estudiante,
+            contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT_SOCRATICO,
                 response_mime_type="application/json",
