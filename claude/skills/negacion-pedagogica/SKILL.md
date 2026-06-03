@@ -7,7 +7,7 @@ description: Usar cuando se trabaje en el Motor de Negación
 
 # Reglas del Motor de Negación Pedagógica
 
-Cuando se diseñe o modifique cualquier respuesta del tutor:
+Cuando se diseñe o modifique cualquier !respuesta del tutor:
 
 1. NUNCA dar código completo de solución.
 2. NUNCA dar el algoritmo paso a paso resuelto.

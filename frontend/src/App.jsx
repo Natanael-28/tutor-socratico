@@ -6,6 +6,8 @@ import { useState, useRef, useEffect } from 'react';
 // Prototipo de UI - Sin backend (datos simulados)
 // =============================================================================
 
+const BACKEND_URL = "http://localhost:8000";
+
 const PARADIGMAS = [
   { id: 'imp', nombre: 'Imperativo', codigo: 'IMP', desc: 'Estado mutable, instrucciones', color: 'bg-blue-100 text-blue-900 border-blue-300' },
   { id: 'oo', nombre: 'Orient. a Objetos', codigo: 'OO', desc: 'Encapsulamiento, herencia', color: 'bg-purple-100 text-purple-900 border-purple-300' },
@@ -150,20 +152,50 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
     }
   }, [mensajes, pensar]);
 
-  const enviarMensaje = () => {
-    if (!input.trim()) return;
+  const enviarMensaje = async () => {
+    if (!input.trim() || pensar) return;
     const textoActual = input;
     setMensajes(prev => [...prev, { rol: 'estudiante', texto: textoActual }]);
     setInput('');
-    setPensar(true);
-    setTimeout(() => {
-      const respuestaTutor = generarRespuestaSimulada(textoActual, nivelActual);
-      setMensajes(prev => [...prev, respuestaTutor]);
-      setPensar(false);
-      if (respuestaTutor.nivel && respuestaTutor.nivel > nivelActual) {
-        setNivelActual(respuestaTutor.nivel);
+
+    // Motor de Negación Pedagógica (M5) — corre en frontend, sin llamar al backend
+    const peticionSolucion = /\b(dame|dime|escr[íi]beme|hazme|res[uú]elve|c[óo]digo completo|la respuesta|la soluci[óo]n)\b/i.test(textoActual);
+    if (peticionSolucion) {
+      const respuestaNegacion = generarRespuestaSimulada(textoActual, nivelActual);
+      setMensajes(prev => [...prev, respuestaNegacion]);
+      if (respuestaNegacion.nivel && respuestaNegacion.nivel > nivelActual) {
+        setNivelActual(respuestaNegacion.nivel);
       }
-    }, 650);
+      return;
+    }
+
+    // Llamada real al backend
+    setPensar(true);
+    try {
+      const res = await fetch(`${BACKEND_URL}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mensaje: textoActual }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setMensajes(prev => [...prev, {
+        rol: 'tutor',
+        texto: data.respuesta,
+        nivel: null,
+        fuentes: [],
+      }]);
+    } catch {
+      setMensajes(prev => [...prev, {
+        rol: 'tutor',
+        tipo: 'error',
+        texto: 'No pude conectarme al tutor. Verifica que el servidor esté corriendo y reintenta.',
+        nivel: null,
+        fuentes: [],
+      }]);
+    } finally {
+      setPensar(false);
+    }
   };
 
   return (
@@ -241,11 +273,13 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
               }}
               placeholder="Escribe tu pregunta o pega tu código..."
               rows={2}
-              className="flex-1 px-4 py-3 border border-slate-200 rounded-lg hover:border-slate-400 focus:ring-2 focus:ring-mint-400/30 focus:border-mint-400 outline-none resize-none text-sm transition-colors duration-150"
+              disabled={pensar}
+              className="flex-1 px-4 py-3 border border-slate-200 rounded-lg hover:border-slate-400 focus:ring-2 focus:ring-mint-400/30 focus:border-mint-400 outline-none resize-none text-sm transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             />
             <button
               onClick={enviarMensaje}
-              className="bg-navy-900 hover:bg-navy-800 active:scale-[0.97] text-white px-6 py-3 rounded-lg font-semibold transition-all duration-150 shadow-md focus:ring-2 focus:ring-navy-900/30 focus:ring-offset-2 outline-none"
+              disabled={pensar}
+              className="bg-navy-900 hover:bg-navy-800 active:scale-[0.97] text-white px-6 py-3 rounded-lg font-semibold transition-all duration-150 shadow-md focus:ring-2 focus:ring-navy-900/30 focus:ring-offset-2 outline-none disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Enviar
             </button>
@@ -341,6 +375,25 @@ function Mensaje({ mensaje }) {
               </span>
             </div>
             <p className="text-sm leading-relaxed text-amber-900 font-medium">{mensaje.texto}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Error de conexión — slate/navy, NO ámbar (ámbar es solo para negación pedagógica)
+  if (mensaje.tipo === 'error') {
+    return (
+      <div className="flex justify-start max-w-4xl mx-auto w-full">
+        <div className="max-w-[85%]">
+          <p className="text-xs text-slate-400 mb-1 ml-1 font-medium">Tutor Socrático</p>
+          <div className="bg-slate-100 border border-slate-300 border-l-[6px] border-l-slate-400 px-4 py-4 rounded-2xl rounded-tl-sm shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Error de conexión
+              </span>
+            </div>
+            <p className="text-sm leading-relaxed text-slate-600">{mensaje.texto}</p>
           </div>
         </div>
       </div>
