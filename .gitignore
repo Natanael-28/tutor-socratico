@@ -39,3 +39,6 @@ venv/
 
 # Indice vectorial derivado del corpus (se regenera con indexar_corpus.py)
 backend/data/indice/
+
+# Configuracion local de asistentes de codigo
+.claude/
