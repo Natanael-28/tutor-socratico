@@ -142,7 +142,7 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
     },
   ]);
   const [input, setInput] = useState('');
-  const [nivelActual, setNivelActual] = useState(0);
+  const [nivelActual, setNivelActual] = useState(1);
   const [pensar, setPensar] = useState(false);
   const chatRef = useRef(null);
 
@@ -155,34 +155,45 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
   const enviarMensaje = async () => {
     if (!input.trim() || pensar) return;
     const textoActual = input;
+
+    // Construir historial: excluir negaciones y errores (son artefactos visuales, no diálogo socrático)
+    const historialParaBackend = mensajes
+      .filter(m => m.tipo !== 'negacion' && m.tipo !== 'error')
+      .slice(-4)
+      .map(m => ({ rol: m.rol === 'tutor' ? 'tutor' : 'estudiante', texto: m.texto }));
+
     setMensajes(prev => [...prev, { rol: 'estudiante', texto: textoActual }]);
     setInput('');
 
-    // Motor de Negación Pedagógica (M5) — corre en frontend, sin llamar al backend
-    const peticionSolucion = /\b(dame|dime|escr[íi]beme|hazme|res[uú]elve|c[óo]digo completo|la respuesta|la soluci[óo]n)\b/i.test(textoActual);
-    if (peticionSolucion) {
-      const respuestaNegacion = generarRespuestaSimulada(textoActual, nivelActual);
-      setMensajes(prev => [...prev, respuestaNegacion]);
-      if (respuestaNegacion.nivel && respuestaNegacion.nivel > nivelActual) {
-        setNivelActual(respuestaNegacion.nivel);
-      }
-      return;
-    }
+    // Lógica vieja desactivada en Sub-hito 1.5.C — el Motor de Negación ahora lo decide el backend (Gemini).
+    // const peticionSolucion = /\b(dame|dime|escr[íi]beme|hazme|res[uú]elve|c[óo]digo completo|la respuesta|la soluci[óo]n)\b/i.test(textoActual);
+    // if (peticionSolucion) {
+    //   const respuestaNegacion = generarRespuestaSimulada(textoActual, nivelActual);
+    //   setMensajes(prev => [...prev, respuestaNegacion]);
+    //   if (respuestaNegacion.nivel && respuestaNegacion.nivel > nivelActual) {
+    //     setNivelActual(respuestaNegacion.nivel);
+    //   }
+    //   return;
+    // }
 
-    // Llamada real al backend
     setPensar(true);
     try {
       const res = await fetch(`${BACKEND_URL}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensaje: textoActual }),
+        body: JSON.stringify({ mensaje: textoActual, historial: historialParaBackend }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      const nivelNum = parseInt(data.nivel.slice(1));
+      setNivelActual(nivelNum);
       setMensajes(prev => [...prev, {
         rol: 'tutor',
+        tipo: data.motor_negacion_activado ? 'negacion' : undefined,
         texto: data.respuesta,
-        nivel: null,
+        nivel: nivelNum,
+        razonNivel: data.razon_nivel,
+        paradigmaDetectado: data.paradigma_detectado,
         fuentes: [],
       }]);
     } catch {
@@ -197,6 +208,11 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
       setPensar(false);
     }
   };
+
+  const ultimaRazonNivel = [...mensajes]
+    .reverse()
+    .find(m => m.rol === 'tutor' && m.razonNivel)
+    ?.razonNivel ?? null;
 
   return (
     <div className="flex h-screen bg-slate-100">
@@ -215,7 +231,7 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
               </span>
             </p>
           </div>
-          <IndicadorNivel nivel={nivelActual} />
+          <IndicadorNivel nivel={nivelActual} razonNivel={ultimaRazonNivel} />
         </header>
 
         {/* Selector paradigma */}
@@ -246,7 +262,7 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
           <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-slate-100 to-transparent z-10 pointer-events-none" />
           <div ref={chatRef} className="h-full overflow-y-auto px-6 py-6 space-y-5">
             {mensajes.map((m, i) => (
-              <Mensaje key={i} mensaje={m} />
+              <Mensaje key={i} mensaje={m} paradigmaActivo={paradigmaActivo.codigo} />
             ))}
             {pensar && <TypingIndicator />}
           </div>
@@ -348,7 +364,7 @@ function generarRespuestaSimulada(textoEstudiante, nivelActual) {
 // =============================================================================
 // COMPONENTES de chat
 // =============================================================================
-function Mensaje({ mensaje }) {
+function Mensaje({ mensaje, paradigmaActivo }) {
   if (mensaje.rol === 'estudiante') {
     return (
       <div className="flex justify-end max-w-4xl mx-auto w-full">
@@ -401,16 +417,25 @@ function Mensaje({ mensaje }) {
   }
 
   // Tutor normal
+  const BACKEND_A_FRONTEND = { LOG: 'LÓG' };
+  const detectadoNorm = mensaje.paradigmaDetectado
+    ? (BACKEND_A_FRONTEND[mensaje.paradigmaDetectado] ?? mensaje.paradigmaDetectado)
+    : null;
+  const mostrarParadigmaTag = detectadoNorm && detectadoNorm !== paradigmaActivo;
+
   return (
     <div className="flex justify-start max-w-4xl mx-auto w-full">
       <div className="max-w-[85%]">
         <p className="text-xs text-slate-500 mb-1 ml-1 font-medium">Tutor Socrático</p>
         <div className="bg-white border border-slate-200 px-4 py-4 rounded-2xl rounded-tl-sm shadow-sm">
           {mensaje.nivel && (
-            <div className="mb-3 pb-2 border-b border-slate-100 flex items-center gap-2">
+            <div className="mb-3 pb-2 border-b border-slate-100 flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-mint-500 bg-mint-400/10 px-2.5 py-1 rounded-full border border-mint-400/20">
                 N{mensaje.nivel} · {['Pregunta clarificadora', 'Pista conceptual', 'Pista dirigida', 'Verificación'][mensaje.nivel - 1]}
               </span>
+              {mostrarParadigmaTag && (
+                <span className="text-xs text-slate-400 italic">Tutor detectó: {detectadoNorm}</span>
+              )}
             </div>
           )}
           <p className="text-sm leading-relaxed text-slate-700">{mensaje.texto}</p>
@@ -446,7 +471,8 @@ function TypingIndicator() {
   );
 }
 
-function IndicadorNivel({ nivel }) {
+function IndicadorNivel({ nivel, razonNivel }) {
+  const nombres = ['Pregunta clarificadora', 'Pista conceptual', 'Pista dirigida', 'Verificación'];
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nivel</span>
@@ -454,7 +480,8 @@ function IndicadorNivel({ nivel }) {
         {[1, 2, 3, 4].map((n) => (
           <div key={n} className="flex items-center">
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all duration-300 ${
+              title={n === nivel ? (razonNivel || `N${n} — ${nombres[n - 1]}`) : undefined}
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all duration-300 cursor-default ${
                 n <= nivel
                   ? `bg-mint-400 text-navy-900 border-mint-500${n === nivel ? ' ring-2 ring-mint-400/40 ring-offset-1 scale-110' : ''}`
                   : 'bg-white text-slate-300 border-slate-200'
