@@ -14,6 +14,19 @@ if not GEMINI_API_KEY or GEMINI_API_KEY == "tu_key_aqui":
         "Obtén tu key en: https://aistudio.google.com/"
     )
 
+# ── Servidor ──────────────────────────────────────────────────────────────────
+
+# Orígenes autorizados a consumir la API, separados por coma. En desarrollo son
+# los puertos de Vite; al desplegar hay que indicar la URL del frontend, porque
+# el navegador bloquea la petición si el origen no está en esta lista.
+CORS_ORIGINS: list[str] = [
+    origen.strip()
+    for origen in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://localhost:5174"
+    ).split(",")
+    if origen.strip()
+]
+
 # ── Recuperación de material del curso ────────────────────────────────────────
 
 _BASE_BACKEND = Path(__file__).resolve().parent.parent

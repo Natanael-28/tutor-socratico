@@ -3,10 +3,13 @@ import { useState, useRef, useEffect } from 'react';
 // =============================================================================
 // TUTOR SOCRÁTICO - Paradigmas de Programación
 // Universidad de Pamplona
-// Prototipo de UI - Sin backend (datos simulados)
+// Vista del estudiante conectada al backend FastAPI.
+// Las vistas de docente y administrador siguen siendo maquetas con datos de ejemplo.
 // =============================================================================
 
-const BACKEND_URL = "http://localhost:8000";
+// En desarrollo apunta al backend local; al desplegar se define VITE_BACKEND_URL
+// en el entorno de build, porque Vite resuelve estas variables al compilar.
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8000";
 
 const PARADIGMAS = [
   { id: 'imp', nombre: 'Imperativo', codigo: 'IMP', desc: 'Estado mutable, instrucciones', color: 'bg-blue-100 text-blue-900 border-blue-300' },

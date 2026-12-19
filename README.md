@@ -263,6 +263,38 @@ material de apoyo, como antes de que el RAG existiera.
 son decenas de fragmentos. Una matriz en memoria resuelve la búsqueda en
 microsegundos sin sumar una dependencia ni un servicio que operar.
 
+## Despliegue
+
+El repositorio incluye un blueprint de Render (`render.yaml`) que levanta los
+dos servicios: la API desde `backend/Dockerfile` y el frontend como sitio
+estático. En Render: **New → Blueprint**, apuntando a este repositorio.
+
+Hay que indicar tres variables, que el blueprint deja marcadas como secretas y
+no guarda en el archivo:
+
+| Servicio | Variable | Valor |
+|---|---|---|
+| API | `GEMINI_API_KEY` | Su clave de Google AI Studio |
+| API | `CORS_ORIGINS` | La URL del frontend, p. ej. `https://tutor-socratico-web.onrender.com` |
+| Frontend | `VITE_BACKEND_URL` | La URL de la API, p. ej. `https://tutor-socratico-api.onrender.com` |
+
+Las dos URL se conocen recién al crear los servicios, así que el primer
+despliegue falla al conectar y hay que rellenarlas después. **El frontend debe
+reconstruirse tras definir `VITE_BACKEND_URL`**: Vite resuelve esa variable al
+compilar, no en tiempo de ejecución, así que reiniciar el servicio no basta.
+
+El índice vectorial no se versiona. El contenedor lo construye al arrancar si no
+lo encuentra, con una sola llamada a la API de embeddings.
+
+Dos advertencias sobre el plan gratuito de Render: el servicio se suspende tras
+un rato sin tráfico, de modo que la primera petición después de una pausa puede
+tardar cerca de un minuto en responder; y como el disco no persiste, el índice
+se reconstruye en cada arranque en frío.
+
+Para desplegar en otra plataforma basta el `Dockerfile`: expone el puerto de
+`$PORT`, corre como usuario sin privilegios y trae un healthcheck contra
+`/health`.
+
 ## Estado del proyecto
 
 La vista del estudiante funciona de extremo a extremo contra Gemini con

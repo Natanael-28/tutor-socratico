@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.config import CORS_ORIGINS
 from app.gemini_client import MensajeHistorial, RespuestaTutor, generar_respuesta_socratica
 from app.rag import recuperador
 
@@ -15,7 +16,7 @@ app = FastAPI(title="Tutor Socrático API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5174"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
