@@ -28,11 +28,20 @@ INDICE_DIR: Path = Path(os.getenv("INDICE_DIR", _BASE_BACKEND / "data" / "indice
 RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))
 
 # Piso que debe alcanzar el MEJOR fragmento para que la consulta se considere
-# relacionada con el corpus. Los embeddings de Gemini tienen un piso de
-# similitud alto: sobre este corpus, consultas deliberadamente ajenas puntuaron
-# entre 0.51 y 0.65, mientras que las pertinentes quedaron entre 0.72 y 0.81.
-# El valor se ubica en ese hueco.
-RAG_UMBRAL_SIMILITUD: float = float(os.getenv("RAG_UMBRAL_SIMILITUD", "0.68"))
+# relacionada con el corpus.
+#
+# Valor medido con backend/scripts/calibrar_umbral.py sobre el corpus actual:
+# la consulta del curso más baja puntuó 0.664 y la consulta ajena más alta
+# 0.649, así que 0.66 cae dentro de ese hueco. Los mensajes que incluyen código
+# quedan en la parte baja del rango legítimo, porque el corpus es prosa y el
+# código diluye el embedding de la consulta.
+#
+# La separación es de 0.015, así que este número no es robusto por sí solo: al
+# reemplazar el corpus por las notas del docente hay que volver a ejecutar el
+# script de calibración. El costo de equivocarse es acotado en ambas
+# direcciones: de más, el tutor recibe material que la sección 6 del prompt le
+# indica ignorar; de menos, responde sin apoyo, como antes de existir el RAG.
+RAG_UMBRAL_SIMILITUD: float = float(os.getenv("RAG_UMBRAL_SIMILITUD", "0.66"))
 
 # Cuánto puede alejarse un fragmento del mejor resultado y seguir adjuntándose.
 # Aplicar el piso absoluto a todos descartaría el material de apoyo de consultas
