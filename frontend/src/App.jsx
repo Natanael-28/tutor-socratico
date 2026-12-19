@@ -15,6 +15,10 @@ const PARADIGMAS = [
   { id: 'log', nombre: 'Lógico', codigo: 'LÓG', desc: 'Hechos, reglas, inferencia', color: 'bg-amber-100 text-amber-900 border-amber-300' },
 ];
 
+// La interfaz rotula el paradigma lógico con tilde; el backend usa LOG sin ella
+const FRONTEND_A_BACKEND = { 'LÓG': 'LOG' };
+const BACKEND_A_FRONTEND = { LOG: 'LÓG' };
+
 // =============================================================================
 // LOGIN
 // =============================================================================
@@ -165,23 +169,17 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
     setMensajes(prev => [...prev, { rol: 'estudiante', texto: textoActual }]);
     setInput('');
 
-    // Lógica vieja desactivada en Sub-hito 1.5.C — el Motor de Negación ahora lo decide el backend (Gemini).
-    // const peticionSolucion = /\b(dame|dime|escr[íi]beme|hazme|res[uú]elve|c[óo]digo completo|la respuesta|la soluci[óo]n)\b/i.test(textoActual);
-    // if (peticionSolucion) {
-    //   const respuestaNegacion = generarRespuestaSimulada(textoActual, nivelActual);
-    //   setMensajes(prev => [...prev, respuestaNegacion]);
-    //   if (respuestaNegacion.nivel && respuestaNegacion.nivel > nivelActual) {
-    //     setNivelActual(respuestaNegacion.nivel);
-    //   }
-    //   return;
-    // }
-
     setPensar(true);
     try {
       const res = await fetch(`${BACKEND_URL}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensaje: textoActual, historial: historialParaBackend }),
+        body: JSON.stringify({
+          mensaje: textoActual,
+          historial: historialParaBackend,
+          // Acota la búsqueda en el corpus al paradigma que el estudiante tiene abierto
+          paradigma: FRONTEND_A_BACKEND[paradigmaActivo.codigo] ?? paradigmaActivo.codigo,
+        }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -194,7 +192,7 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
         nivel: nivelNum,
         razonNivel: data.razon_nivel,
         paradigmaDetectado: data.paradigma_detectado,
-        fuentes: [],
+        fuentes: data.fuentes ?? [],
       }]);
     } catch {
       setMensajes(prev => [...prev, {
@@ -312,56 +310,6 @@ function VistaEstudiante({ usuario, onLogout, onCambiarRol }) {
 }
 
 // =============================================================================
-// SIMULADOR de respuestas socráticas (sin backend)
-// =============================================================================
-function generarRespuestaSimulada(textoEstudiante, nivelActual) {
-  const txt = textoEstudiante.toLowerCase();
-
-  // Detección de petición de solución completa → Motor de Negación Pedagógica (M5)
-  const peticionSolucion = /\b(dame|dime|escr[íi]beme|hazme|res[uú]elve|c[óo]digo completo|la respuesta|la soluci[óo]n)\b/i.test(textoEstudiante);
-
-  if (peticionSolucion) {
-    return {
-      rol: 'tutor',
-      tipo: 'negacion',
-      texto: 'Detecto que me estás pidiendo la solución completa. No puedo dártela — no porque no quiera, sino porque copiarla no te enseña a pensar en este paradigma. Lo que sí puedo: ayudarte a llegar tú mismo. Cuéntame, ¿qué parte específica del problema te está bloqueando ahora mismo?',
-      nivel: 1,
-      fuentes: [],
-    };
-  }
-
-  // Progresión de niveles socráticos
-  const respuestasPorNivel = [
-    {
-      nivel: 1,
-      texto: 'Buena pregunta. Antes de avanzar, ayúdame a entender qué tienes hasta ahora: ¿qué has intentado y qué entiendes del enunciado del ejercicio?',
-      fuentes: [{ doc: 'Guía 01 - Introducción a Paradigmas.pdf', pag: 3 }],
-    },
-    {
-      nivel: 2,
-      texto: 'Vas bien. Pensemos en términos del paradigma: ¿qué estructura de datos o construcción crees que mejor representa el problema en este enfoque? ¿Hay algún concepto del material de clase que se relacione directamente?',
-      fuentes: [{ doc: 'Guía 02 - Conceptos Centrales.pdf', pag: 7 }, { doc: 'Apuntes Unidad 1.md', pag: 2 }],
-    },
-    {
-      nivel: 3,
-      texto: 'Excelente progreso. Ahora enfócate en una parte específica: revisa el comportamiento de la función / regla / método que estás definiendo. ¿Qué pasa cuando el caso de entrada es el más simple posible (caso base)? Esa pregunta suele desbloquear el resto.',
-      fuentes: [{ doc: 'Guía 03 - Ejercicios resueltos.pdf', pag: 12 }],
-    },
-    {
-      nivel: 4,
-      texto: 'Ya casi. Muéstrame tu solución completa y la valido contigo. Te diré qué está bien, qué pulir, y por qué — pero la solución la construiste tú.',
-      fuentes: [{ doc: 'Rúbrica de evaluación.pdf', pag: 1 }],
-    },
-  ];
-
-  const siguienteNivel = Math.min(nivelActual + 1, 4);
-  return {
-    rol: 'tutor',
-    ...respuestasPorNivel[siguienteNivel - 1],
-  };
-}
-
-// =============================================================================
 // COMPONENTES de chat
 // =============================================================================
 function Mensaje({ mensaje, paradigmaActivo }) {
@@ -417,7 +365,6 @@ function Mensaje({ mensaje, paradigmaActivo }) {
   }
 
   // Tutor normal
-  const BACKEND_A_FRONTEND = { LOG: 'LÓG' };
   const detectadoNorm = mensaje.paradigmaDetectado
     ? (BACKEND_A_FRONTEND[mensaje.paradigmaDetectado] ?? mensaje.paradigmaDetectado)
     : null;
@@ -443,10 +390,14 @@ function Mensaje({ mensaje, paradigmaActivo }) {
 
         {mensaje.fuentes && mensaje.fuentes.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5 ml-1">
-            <span className="text-xs text-slate-400 mr-1 self-center">Fuentes:</span>
+            <span className="text-xs text-slate-400 mr-1 self-center">Material consultado:</span>
             {mensaje.fuentes.map((f, i) => (
-              <span key={i} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200 hover:bg-slate-200 transition-colors">
-                📄 {f.doc} {f.pag && `· p.${f.pag}`}
+              <span
+                key={i}
+                title={`${f.titulo} · similitud ${f.similitud}`}
+                className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200 hover:bg-slate-200 transition-colors"
+              >
+                📄 {f.seccion}
               </span>
             ))}
           </div>
