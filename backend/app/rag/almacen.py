@@ -64,9 +64,22 @@ class AlmacenVectorial:
         vector_consulta: np.ndarray,
         k: int = 4,
         umbral: float = 0.0,
+        margen: float | None = None,
         paradigma: str | None = None,
     ) -> list[Resultado]:
-        """Devuelve los k fragmentos más similares por encima del umbral.
+        """Devuelve los fragmentos más similares a la consulta.
+
+        El filtrado es en dos pasos y no por un único umbral. Los embeddings de
+        Gemini tienen un piso de similitud alto: incluso un texto sin relación
+        con el corpus puntúa alrededor de 0.5, y se midió hasta 0.65 sobre
+        consultas de prueba deliberadamente ajenas. Un umbral lo bastante alto
+        para rechazar ese ruido descarta también los fragmentos de apoyo de una
+        consulta legítima, y uno lo bastante bajo para conservarlos deja pasar
+        ruido.
+
+        Por eso `umbral` se aplica solo al mejor resultado, como piso para
+        decidir si la consulta tiene algo que ver con el corpus, y `margen` fija
+        cuánto puede alejarse un fragmento del mejor para seguir acompañándolo.
 
         Si se indica un paradigma, la búsqueda se restringe a ese material y al
         material transversal marcado como GEN, porque una duda sobre recursión
@@ -104,7 +117,21 @@ class AlmacenVectorial:
             for posicion in orden
         ]
 
-        return [resultado for resultado in resultados if resultado.similitud >= umbral]
+        if not resultados:
+            return []
+
+        # Si ni el mejor fragmento alcanza el piso, la consulta no trata sobre
+        # nada que esté en el corpus y es preferible no adjuntar material
+        mejor = resultados[0].similitud
+        if mejor < umbral:
+            return []
+
+        if margen is None:
+            return resultados
+
+        # Conservar los que acompañan de cerca al mejor resultado
+        corte = mejor - margen
+        return [resultado for resultado in resultados if resultado.similitud >= corte]
 
     def guardar(self, directorio: Path) -> None:
         """Escribe el índice en disco."""

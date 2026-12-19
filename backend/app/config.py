@@ -27,10 +27,17 @@ INDICE_DIR: Path = Path(os.getenv("INDICE_DIR", _BASE_BACKEND / "data" / "indice
 # ni empujar al modelo a resumir el material en lugar de preguntar sobre él.
 RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))
 
-# Similitud mínima para considerar que un fragmento viene al caso. Por debajo de
-# este valor es preferible no adjuntar nada a adjuntar material que no
-# corresponde: un contexto irrelevante desvía la pregunta del tutor.
-RAG_UMBRAL_SIMILITUD: float = float(os.getenv("RAG_UMBRAL_SIMILITUD", "0.55"))
+# Piso que debe alcanzar el MEJOR fragmento para que la consulta se considere
+# relacionada con el corpus. Los embeddings de Gemini tienen un piso de
+# similitud alto: sobre este corpus, consultas deliberadamente ajenas puntuaron
+# entre 0.51 y 0.65, mientras que las pertinentes quedaron entre 0.72 y 0.81.
+# El valor se ubica en ese hueco.
+RAG_UMBRAL_SIMILITUD: float = float(os.getenv("RAG_UMBRAL_SIMILITUD", "0.68"))
+
+# Cuánto puede alejarse un fragmento del mejor resultado y seguir adjuntándose.
+# Aplicar el piso absoluto a todos descartaría el material de apoyo de consultas
+# legítimas; medirlos contra el mejor conserva los que hablan del mismo tema.
+RAG_MARGEN_RELATIVO: float = float(os.getenv("RAG_MARGEN_RELATIVO", "0.12"))
 
 # Permite desactivar la recuperación sin tocar el código, para comparar el
 # comportamiento del tutor con y sin material de apoyo

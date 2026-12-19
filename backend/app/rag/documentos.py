@@ -29,6 +29,10 @@ SOLAPE_CARACTERES = 200
 # Secciones más cortas que esto se descartan: suelen ser encabezados sueltos
 MIN_CARACTERES_FRAGMENTO = 80
 
+# Separa el encabezado antepuesto del cuerpo dentro del texto indexado.
+# El recuperador lo usa para volver a dividirlos al armar el contexto.
+SEPARADOR_ENCABEZADO = "\n\n"
+
 Paradigma = Literal["IMP", "OO", "FN", "LOG", "GEN"]
 
 _PARADIGMAS_VALIDOS = {"IMP", "OO", "FN", "LOG", "GEN"}
@@ -152,7 +156,7 @@ def trocear_documento(contenido: str, fuente: str) -> list[Fragmento]:
             # El encabezado se antepone al texto indexado: la consulta del
             # estudiante suele parecerse más al título de la sección que al
             # desarrollo, y sin él el fragmento pierde su tema al quedar aislado
-            texto_indexado = f"{titulo} — {seccion}\n\n{ventana}"
+            texto_indexado = f"{titulo} — {seccion}{SEPARADOR_ENCABEZADO}{ventana}"
 
             fragmentos.append(
                 Fragmento(
