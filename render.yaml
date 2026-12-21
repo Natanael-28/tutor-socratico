@@ -1,0 +1,44 @@
+# Blueprint de Render: define los dos servicios del proyecto.
+# Para usarlo: New > Blueprint en Render, apuntando a este repositorio.
+#
+# Las variables marcadas con `sync: false` NO se guardan aquí: Render las pide
+# al crear el blueprint. Nunca escriba la clave de Gemini en este archivo.
+
+services:
+  # ── API ─────────────────────────────────────────────────────────────────────
+  - type: web
+    name: tutor-socratico-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      # Clave de Google AI Studio. Render la pide al desplegar.
+      - key: GEMINI_API_KEY
+        sync: false
+      # URL del frontend ya desplegado, para que el navegador no bloquee
+      # la petición por CORS. Ej: https://tutor-socratico-web.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+      - key: RAG_HABILITADO
+        value: "true"
+
+  # ── Frontend ────────────────────────────────────────────────────────────────
+  - type: web
+    name: tutor-socratico-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # URL de la API de arriba. Vite la resuelve al compilar, así que un
+      # cambio aquí exige volver a desplegar el frontend, no solo reiniciarlo.
+      - key: VITE_BACKEND_URL
+        sync: false
+    routes:
+      # La aplicación es de una sola página: cualquier ruta sirve index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html

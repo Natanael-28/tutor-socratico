@@ -1,0 +1,7 @@
+# Los archivos que se ejecutan dentro del contenedor deben conservar finales de
+# línea LF. Si un clon en Windows los convierte a CRLF, el shebang queda como
+# "#!/bin/sh\r" y Linux responde "no such file or directory", un error que no
+# da ninguna pista de su causa real.
+*.sh        text eol=lf
+entrypoint.sh text eol=lf
+Dockerfile  text eol=lf
